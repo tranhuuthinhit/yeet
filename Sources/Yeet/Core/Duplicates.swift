@@ -326,7 +326,9 @@ final class DuplicatesStore {
                 guard let v = try? url.resourceValues(forKeys: keySet) else { continue }
                 if v.isSymbolicLink == true { continue }
                 if v.isDirectory == true {
-                    if skipDir(name) || SweepRules.isGeneratedDir(url) { e.skipDescendants() }
+                    if skipDir(name) || SweepRules.isGeneratedDir(url) || SweepRules.isPrivacyGuarded(url) {
+                        e.skipDescendants()
+                    }
                     continue
                 }
                 if SweepRules.isHidden(name) { continue }

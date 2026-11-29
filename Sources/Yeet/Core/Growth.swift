@@ -124,10 +124,13 @@ enum GrowthScanner {
         }
         // Cloud drives (Dropbox, Google Drive, OneDrive, iCloud Drive) are File Provider domains:
         // on macOS 14+ reading them can ask “access files managed by …”. Only with FDA.
-        if !hasFDA && !BuildFlavor.isAppStore {
+        if !hasFDA {
             s.insert(Paths.url("Library/CloudStorage").path)
             s.insert(Paths.url("Library/Mobile Documents").path)
         }
+        // The Music library: reading it asks for Apple Music media-library access.
+        s.insert(Paths.url("Music/Music").path)
+        s.insert(Paths.url("Music/iTunes").path)
         return s
     }
 
@@ -138,6 +141,7 @@ enum GrowthScanner {
             if p == ProtectedFolders.groupContainersURL.path { return "Group Containers" }
             if p.hasSuffix("/Library/CloudStorage") { return "Cloud (Dropbox, Drive…)" }
             if p.hasSuffix("/Library/Mobile Documents") { return "iCloud Drive" }
+            if p.hasSuffix("/Music/Music") || p.hasSuffix("/Music/iTunes") { return "Music library" }
             return (p as NSString).lastPathComponent
         }
     }

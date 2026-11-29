@@ -1,0 +1,4 @@
+"NSDesktopFolderUsageDescription" = "Yeet tìm trong Desktop các file lớn, file cũ và file trùng để bạn xem lại, ví dụ một video 2 GB không còn dùng. Không xoá gì khi bạn chưa xác nhận, và file được chuyển vào Thùng rác.";
+"NSDocumentsFolderUsageDescription" = "Yeet tìm trong thư mục Documents các file lớn, file cũ và file trùng để bạn xem lại, ví dụ hai bản giống hệt nhau của cùng một file PDF. Không xoá gì khi bạn chưa xác nhận, và file được chuyển vào Thùng rác.";
+"NSDownloadsFolderUsageDescription" = "Yeet tìm trong thư mục Downloads các bộ cài và file lớn hoặc trùng mà bạn có thể đã quên, ví dụ một file .dmg đã cài xong. Không xoá gì khi bạn chưa xác nhận, và file được chuyển vào Thùng rác.";
+"NSAppleMusicUsageDescription" = "Yeet không dùng thư viện Apple Music của bạn. Nếu macOS hỏi, đó chỉ vì Yeet đo dung lượng thư mục Music để cho biết thư mục nào chiếm ổ đĩa, ví dụ Music đang dùng bao nhiêu GB. Bạn có thể chọn Không cho phép.";

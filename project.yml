@@ -30,6 +30,10 @@ targets:
         buildPhase: resources
       - path: Support/Credits.rtf
         buildPhase: resources
+      - path: Support/en.lproj
+        buildPhase: resources
+      - path: Support/vi.lproj
+        buildPhase: resources
     settings:
       base:
         PRODUCT_NAME: Yeet

@@ -118,6 +118,20 @@ enum SweepRules {
 
     static func isHidden(_ name: String) -> Bool { name.hasPrefix(".") }
 
+    /// The Music app's library folders. Merely reading them makes macOS ask for access to the
+    /// Apple Music media library, which Yeet has no use for, so every walker skips them.
+    static let privacyGuardedPaths: Set<String> = [
+        Paths.url("Music/Music").standardizedFileURL.path,
+        Paths.url("Music/iTunes").standardizedFileURL.path,
+        Paths.url("Music/Music Media").standardizedFileURL.path,
+        Paths.url("Library/CloudStorage").standardizedFileURL.path,
+        Paths.url("Library/Mobile Documents").standardizedFileURL.path,
+    ]
+
+    static func isPrivacyGuarded(_ url: URL) -> Bool {
+        privacyGuardedPaths.contains(url.standardizedFileURL.path)
+    }
+
     /// Build and cache folders mark themselves with a standard file: Rust `target` and other tools
     /// write CACHEDIR.TAG, Python virtual environments have pyvenv.cfg.
     static func isGeneratedDir(_ url: URL) -> Bool {
@@ -420,7 +434,8 @@ final class LargeFilesStore {
             if v.isDirectory == true {
                 let isHomeLibrary = name == "Library"
                     && (e.level <= 1 || url.deletingLastPathComponent().standardizedFileURL.path == rootPath)
-                if SweepRules.isHidden(name) || SweepRules.isPackage(name) || isHomeLibrary {
+                if SweepRules.isHidden(name) || SweepRules.isPackage(name) || isHomeLibrary
+                    || SweepRules.isPrivacyGuarded(url) {
                     e.skipDescendants()
                 }
                 continue
