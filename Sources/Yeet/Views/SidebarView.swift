@@ -17,12 +17,13 @@ struct SidebarView: View {
                     .font(.system(size: 16, weight: .bold))
                     .foregroundStyle(DS.text)
                 Spacer()
-                Text("v2")
+                Text(AppVersion.short)
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(DS.text2)
                     .padding(.horizontal, 6)
                     .frame(height: 18)
                     .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Color.white.opacity(0.25), lineWidth: 1))
+                    .help(L("Version \(AppVersion.version), build \(AppVersion.build)", "Phiên bản \(AppVersion.version), build \(AppVersion.build)"))
             }
             .padding(.horizontal, 18)
             .padding(.top, 38)      // clear of the traffic lights (hidden title bar)
@@ -172,6 +173,13 @@ private struct DiskFooter: View {
                     .font(.system(size: 11.5, weight: .semibold))
                     .foregroundStyle(DS.success)
             }
+
+            Text("Yeet \(AppVersion.full)")
+                .font(.system(size: 10.5))
+                .monospacedDigit()
+                .foregroundStyle(DS.text3)
+                .textSelection(.enabled)
+                .padding(.top, 2)
         }
     }
 }

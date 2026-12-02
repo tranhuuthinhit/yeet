@@ -128,6 +128,11 @@ struct SettingsView: View {
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
             }
+            Section(L("About", "Giới thiệu")) {
+                LabeledContent(L("Version", "Phiên bản"), value: AppVersion.short)
+                LabeledContent(L("Build", "Build"), value: AppVersion.build)
+                    .textSelection(.enabled)
+            }
         }
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)

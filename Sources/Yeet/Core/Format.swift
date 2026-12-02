@@ -105,3 +105,22 @@ enum GitRoots {
 
     static func load() -> [URL] { currentList().map(Paths.expand) }
 }
+
+/// Version and build of the running app, from Info.plist.
+enum AppVersion {
+    /// "2.3.0" (MARKETING_VERSION).
+    static var version: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
+    }
+
+    /// "202612020815" (CURRENT_PROJECT_VERSION, set per upload).
+    static var build: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0"
+    }
+
+    /// "v2.3.0"
+    static var short: String { "v" + version }
+
+    /// "v2.3.0 (202612020815)"
+    static var full: String { "\(short) (\(build))" }
+}
