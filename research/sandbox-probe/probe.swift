@@ -74,3 +74,37 @@ let ro = withUnsafeMutablePointer(to: &own) {
     $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(me, RUSAGE_INFO_V4, $0) }
 }
 line("own proc_pid_rusage: rc=\(ro) footprint \(own.ri_phys_footprint / 1_048_576) MB")
+
+// 8. pids from sysctl / NSWorkspace, then per-process stats on those pids
+var buf = [kinfo_proc](repeating: kinfo_proc(), count: size / MemoryLayout<kinfo_proc>.stride + 16)
+var bsize = buf.count * MemoryLayout<kinfo_proc>.stride
+_ = sysctl(&mib, 4, &buf, &bsize, nil, 0)
+let kprocs = Array(buf.prefix(bsize / MemoryLayout<kinfo_proc>.stride))
+var kOK = 0, kTask = 0, kMine = 0
+for k in kprocs where k.kp_proc.p_pid > 0 && k.kp_proc.p_pid != me {
+    let p = k.kp_proc.p_pid
+    if k.kp_eproc.e_ucred.cr_uid == uid { kMine += 1 }
+    var ru = rusage_info_v4()
+    let r = withUnsafeMutablePointer(to: &ru) {
+        $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(p, RUSAGE_INFO_V4, $0) }
+    }
+    if r == 0 { kOK += 1 }
+    var ti = proc_taskinfo()
+    if proc_pidinfo(p, PROC_PIDTASKINFO, 0, &ti, Int32(MemoryLayout<proc_taskinfo>.size)) > 0 { kTask += 1 }
+}
+let named = kprocs.prefix(3).map { k -> String in
+    var c = k.kp_proc.p_comm
+    return withUnsafeBytes(of: &c) { String(cString: $0.bindMemory(to: CChar.self).baseAddress!) }
+}
+line("sysctl pids: \(kprocs.count) (same user \(kMine)), names e.g. \(named)")
+line("  proc_pid_rusage on sysctl pids ok: \(kOK)")
+line("  proc_pidinfo TASKINFO on sysctl pids ok: \(kTask)")
+var appOK = 0
+for a in NSWorkspace.shared.runningApplications {
+    var ru = rusage_info_v4()
+    let r = withUnsafeMutablePointer(to: &ru) {
+        $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(a.processIdentifier, RUSAGE_INFO_V4, $0) }
+    }
+    if r == 0 { appOK += 1 }
+}
+line("  proc_pid_rusage on running apps ok: \(appOK)/\(NSWorkspace.shared.runningApplications.count)")
