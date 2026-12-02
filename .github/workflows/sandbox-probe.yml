@@ -1,0 +1,27 @@
+# Research: which process-statistics APIs work inside the App Sandbox (run on push to the research branch).
+name: Sandbox probe
+on:
+  push:
+    branches: ["claude/friendly-hamilton-qbrm98"]
+    paths: ["research/sandbox-probe/**", ".github/workflows/sandbox-probe.yml"]
+jobs:
+  probe:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          cd research/sandbox-probe
+          swiftc -O probe.swift -o probe-plain
+          cp probe-plain probe-sandboxed
+          codesign -s - -i vn.stevetran.yeet.probe --entitlements sandbox.entitlements -f probe-sandboxed
+          codesign -d --entitlements - probe-sandboxed 2>/dev/null | grep -c app-sandbox
+      - name: Busy same-user process to look for
+        run: (yes > /dev/null &) ; sleep 1
+      - name: Run without sandbox
+        run: research/sandbox-probe/probe-plain
+      - name: Run inside App Sandbox
+        run: research/sandbox-probe/probe-sandboxed
+      - name: Sandbox denials
+        if: always()
+        run: log show --last 3m --style compact --predicate 'eventMessage CONTAINS "probe-sandboxed" OR (sender == "Sandbox" AND eventMessage CONTAINS "probe")' | tail -40 || true
