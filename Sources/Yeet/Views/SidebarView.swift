@@ -17,13 +17,6 @@ struct SidebarView: View {
                     .font(.system(size: 16, weight: .bold))
                     .foregroundStyle(DS.text)
                 Spacer()
-                Text(AppVersion.short)
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(DS.text2)
-                    .padding(.horizontal, 6)
-                    .frame(height: 18)
-                    .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Color.white.opacity(0.25), lineWidth: 1))
-                    .help(L("Version \(AppVersion.version), build \(AppVersion.build)", "Phiên bản \(AppVersion.version), build \(AppVersion.build)"))
             }
             .padding(.horizontal, 18)
             .padding(.top, 38)      // clear of the traffic lights (hidden title bar)
@@ -51,7 +44,33 @@ struct SidebarView: View {
             Rectangle().fill(DS.divider).frame(height: 1)
             DiskFooter()
                 .padding(.horizontal, 18)
-                .padding(.vertical, 14)
+                .padding(.top, 14)
+                .padding(.bottom, 10)
+
+            // Version and build, right above Settings.
+            Text("Yeet \(AppVersion.short) · Build \(AppVersion.build)")
+                .font(.system(size: 11))
+                .monospacedDigit()
+                .foregroundStyle(DS.text3)
+                .textSelection(.enabled)
+                .padding(.horizontal, 18)
+                .padding(.bottom, 8)
+                .help(L("Version \(AppVersion.version), build \(AppVersion.build)", "Phiên bản \(AppVersion.version), build \(AppVersion.build)"))
+
+            Rectangle().fill(DS.divider).frame(height: 1)
+            SettingsLink {
+                HStack(spacing: 8) {
+                    Image(systemName: "gearshape").font(.system(size: 13, weight: .medium))
+                    Text(L("Settings", "Cài đặt")).font(.system(size: 13))
+                    Spacer()
+                    Text("⌘,").font(.system(size: 11.5)).foregroundStyle(DS.text3)
+                }
+                .foregroundStyle(DS.text2)
+                .padding(.horizontal, 18)
+                .frame(height: 40)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
         }
         .background(DS.sidebar)
     }
@@ -173,13 +192,6 @@ private struct DiskFooter: View {
                     .font(.system(size: 11.5, weight: .semibold))
                     .foregroundStyle(DS.success)
             }
-
-            Text("Yeet \(AppVersion.full)")
-                .font(.system(size: 10.5))
-                .monospacedDigit()
-                .foregroundStyle(DS.text3)
-                .textSelection(.enabled)
-                .padding(.top, 2)
         }
     }
 }
