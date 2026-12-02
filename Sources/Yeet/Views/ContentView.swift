@@ -53,6 +53,9 @@ struct ContentView: View {
             }
             .id(language)
         }
+        .onReceive(NotificationCenter.default.publisher(for: NotificationRouter.openModule)) { note in
+            if let raw = note.object as? String, let m = Module(rawValue: raw) { model.select(m) }
+        }
         .onAppear {
             model.refreshDisk()
             // Consume the flag on the first appearance only, so a later "Open Yeet" never
@@ -84,6 +87,7 @@ struct ContentView: View {
         case .browsers: BrowsersView()
         case .apps: AppsView()
         case .startup: StartupView()
+        case .activity: ActivityView()
         case .growth: GrowthView()
         case .health: HealthView()
         }

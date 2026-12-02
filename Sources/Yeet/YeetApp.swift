@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import UserNotifications
 
 @main
 struct YeetApp: App {
@@ -145,6 +146,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if ready {
             GrowthStore.shared.startSchedule()
         }
+        // Resource alerts: sample the user's apps in the background (every 10 s) while enabled.
+        if GrowthStore.canNotify {
+            UNUserNotificationCenter.current().delegate = NotificationRouter.shared
+        }
+        ActivityStore.shared.start()
     }
 
     /// Makes sure the Dock shows Yeet's icon even when LaunchServices hasn't picked it up yet

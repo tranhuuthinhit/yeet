@@ -19,7 +19,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
     case overview
     case devCaches, systemJunk, largeFiles, duplicates, browsers
     case apps, startup
-    case growth, health
+    case activity, growth, health
 
     var id: String { rawValue }
 
@@ -28,7 +28,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
         case .overview: return .overview
         case .devCaches, .systemJunk, .largeFiles, .duplicates, .browsers: return .clean
         case .apps, .startup: return .apps
-        case .growth, .health: return .monitor
+        case .activity, .growth, .health: return .monitor
         }
     }
 
@@ -42,6 +42,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
         case .browsers: return L("Browsers", "Trình duyệt")
         case .apps: return L("Uninstaller", "Gỡ ứng dụng")
         case .startup: return L("Startup Items", "Mục khởi động")
+        case .activity: return L("Activity", "Hoạt động")
         case .growth: return L("Disk Growth", "Tăng trưởng ổ đĩa")
         case .health: return L("System Health", "Sức khoẻ máy")
         }
@@ -57,6 +58,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
         case .browsers: return "globe"
         case .apps: return "app.badge.fill"
         case .startup: return "power"
+        case .activity: return "gauge.with.dots.needle.67percent"
         case .growth: return "chart.line.uptrend.xyaxis"
         case .health: return "waveform.path.ecg"
         }
@@ -72,6 +74,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
         case .browsers: return .cyan
         case .apps: return .blue
         case .startup: return .teal
+        case .activity: return .plum
         case .growth: return .rose
         case .health: return .crimson
         }

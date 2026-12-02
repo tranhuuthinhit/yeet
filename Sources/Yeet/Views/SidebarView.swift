@@ -78,6 +78,9 @@ struct SidebarView: View {
         case .startup:
             let s = StartupStore.shared
             return s.scanned ? "\(s.items.count)" : ""
+        case .activity:
+            let a = ActivityStore.shared
+            return a.lastSample == nil ? "" : "\(Int(a.cpuTotal.rounded()))% CPU"
         case .growth:
             guard let c = growth.current, let b = growth.baseline else { return "" }
             return Fmt.delta(c.diskUsed - b.diskUsed)
