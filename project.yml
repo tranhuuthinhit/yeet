@@ -14,7 +14,7 @@ configs:
   AppStore: release
 settings:
   base:
-    MARKETING_VERSION: "2.1.0"
+    MARKETING_VERSION: "2.3.0"
     CURRENT_PROJECT_VERSION: "1"
     DEVELOPMENT_TEAM: ${TEAM_ID}
     SWIFT_VERSION: "5.0"
