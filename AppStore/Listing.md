@@ -1,4 +1,4 @@
-# Yeet 2.0 — App Store listing
+# Yeet — App Store listing (2.3)
 
 Giới hạn ký tự của App Store Connect ghi trong ngoặc; số sau dấu `·` là độ dài hiện tại.
 
@@ -73,7 +73,14 @@ Yeet runs entirely on your computer. It collects nothing and makes no network re
 
 Yeet is not affiliated with the makers of the tools and apps it cleans. Product names are used only to identify the files the app supports.
 
-**What’s New** (v2.0):
+**What’s New** (v2.3):
+Yeet 2.3 keeps an eye on your apps.
+• New Activity screen: see how much CPU and memory each of your apps and command-line tools is using, updated every 2 seconds. Helper processes are grouped under their app.
+• Alerts: get a notification when an app stays above a CPU limit for a few minutes or uses too much memory, even when the Yeet window is closed. Quit the app right from the notification.
+• Choose your own limits, or silence alerts for apps you trust.
+• The menu bar shows your top 3 apps and a red dot when one needs attention.
+
+**What’s New** (v2.0, đã phát hành):
 Yeet 2.0 is a complete redesign.
 • New Overview dashboard and a fresh look for every screen
 • New: Large & Old Files, Duplicates, Uninstaller, Browsers, Startup Items and System Health
@@ -147,7 +154,14 @@ Yeet chạy hoàn toàn trên máy của bạn. Không thu thập dữ liệu, k
 
 Yeet không liên kết với nhà phát triển của các công cụ và ứng dụng mà nó dọn. Tên sản phẩm chỉ được dùng để chỉ loại file mà ứng dụng hỗ trợ.
 
-**Có gì mới** (v2.0):
+**Có gì mới** (v2.3):
+Yeet 2.3 giúp bạn để mắt tới các app đang chạy.
+• Màn Hoạt động mới: xem mỗi app và tool dòng lệnh đang dùng bao nhiêu CPU và bộ nhớ, cập nhật mỗi 2 giây. Các tiến trình phụ được gộp về app của nó.
+• Cảnh báo: nhận thông báo khi một app dùng CPU vượt ngưỡng trong vài phút hoặc dùng quá nhiều bộ nhớ, kể cả khi đã đóng cửa sổ Yeet. Thoát app ngay từ thông báo.
+• Tự chọn ngưỡng cảnh báo, hoặc tắt báo cho những app bạn tin cậy.
+• Thanh menu hiện 3 app dùng nhiều CPU nhất và chấm đỏ khi có app cần chú ý.
+
+**Có gì mới** (v2.0, đã phát hành):
 Yeet 2.0 được thiết kế lại hoàn toàn.
 • Màn Tổng quan mới và giao diện mới cho mọi màn hình
 • Mới: File lớn & cũ, File trùng, Gỡ ứng dụng, Trình duyệt, Mục khởi động, Sức khoẻ máy
