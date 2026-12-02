@@ -44,7 +44,7 @@ struct YeetApp: App {
                 .environment(growth)
                 .preferredColorScheme(.dark)
         } label: {
-            Image(systemName: "arrow.up.right.circle")
+            MenuBarLabel()
         }
         .menuBarExtraStyle(.window)
     }

@@ -157,6 +157,12 @@ final class ActivityStore {
     var memTotal: UInt64 = ProcessInfo.processInfo.physicalMemory
     var lastSample: Date? = nil
     var sort: ActivitySort = .cpu
+    /// Whole-Mac CPU % for the last ~60 s (one value per sample, newest last).
+    var cpuHistory: [Double] = []
+    /// 1 normal, 2 elevated, 4 high (the kernel's memory-pressure level).
+    var pressure: Int = 1
+    /// Some app (not silenced) is over a threshold right now: drives the menu bar dot.
+    var anyHot = false
 
     // Alert settings (persisted)
     var alertsOn: Bool { didSet { save() } }
@@ -268,10 +274,86 @@ final class ActivityStore {
         }
         memUsed = mem.used
         memTotal = mem.total
+        pressure = Self.memoryPressure(usedFraction: mem.total > 0 ? Double(mem.used) / Double(mem.total) : 0)
 
         groups = Self.group(raw: raw, processes: processes)
-        lastSample = Date()
-        if wallNs > 0 { checkAlerts() }
+        let date = Date()
+        if wallNs > 0 {
+            cpuHistory.append(cpuTotal)
+            if let first = lastSample {
+                // Keep about a minute of history whatever the sampling interval.
+                let interval = max(1, date.timeIntervalSince(first))
+                let keep = max(10, Int(60 / interval))
+                if cpuHistory.count > keep { cpuHistory.removeFirst(cpuHistory.count - keep) }
+            }
+            trackHot(now: date)
+            checkAlerts()
+        }
+        lastSample = date
+    }
+
+    /// Kernel memory-pressure level; falls back to how full memory is.
+    static func memoryPressure(usedFraction: Double) -> Int {
+        var level: Int32 = 0
+        var size = MemoryLayout<Int32>.size
+        if sysctlbyname("kern.memorystatus_vm_pressure_level", &level, &size, nil, 0) == 0, level > 0 {
+            return Int(level)
+        }
+        return usedFraction > 0.92 ? 4 : (usedFraction > 0.8 ? 2 : 1)
+    }
+
+    var pressureLabel: String {
+        switch pressure {
+        case 4: return L("High", "Cao")
+        case 2: return L("Elevated", "Tăng")
+        default: return L("Normal", "Bình thường")
+        }
+    }
+
+    // MARK: Hot tracking (always on, so the screen can show "Hot for 4 min")
+
+    func isCPUHot(_ g: ActivityGroup) -> Bool { g.cpu >= cpuThreshold }
+    func isMemoryHot(_ g: ActivityGroup) -> Bool { Double(g.memory) >= memoryGB * 1_000_000_000 }
+
+    /// "Hot for 4 min" / "Over 4 GB for 2 min", nil when the app is under both limits.
+    func hotLabel(_ g: ActivityGroup) -> String? {
+        let now = Date()
+        if isCPUHot(g), let since = hotSince[g.id] {
+            let m = Int(now.timeIntervalSince(since) / 60)
+            return m >= 1 ? L("Hot for \(m) min", "Nóng \(m) phút") : L("Hot", "Nóng")
+        }
+        if isMemoryHot(g), let since = memSince[g.id] {
+            let m = Int(now.timeIntervalSince(since) / 60)
+            return m >= 1 ? L("Over \(Int(memoryGB)) GB for \(m) min", "Trên \(Int(memoryGB)) GB \(m) phút")
+                          : L("Over \(Int(memoryGB)) GB", "Trên \(Int(memoryGB)) GB")
+        }
+        return nil
+    }
+
+    private func trackHot(now: Date) {
+        let live = Set(groups.map(\.id))
+        hotSince = hotSince.filter { live.contains($0.key) }
+        memSince = memSince.filter { live.contains($0.key) }
+        var hot = false
+        for g in groups {
+            if isCPUHot(g) { hotSince[g.id] = hotSince[g.id] ?? now } else { hotSince[g.id] = nil }
+            if isMemoryHot(g) { memSince[g.id] = memSince[g.id] ?? now } else { memSince[g.id] = nil }
+            if !ignored.contains(g.id) && (isCPUHot(g) || isMemoryHot(g)) { hot = true }
+        }
+        if hot != anyHot { anyHot = hot }
+    }
+
+    /// Display names of the silenced apps (current names when they are running).
+    var silencedNames: [String] {
+        ignored.map { id in groups.first { $0.id == id }?.name ?? Self.displayName(forGroupID: id) }.sorted()
+    }
+
+    static func displayName(forGroupID id: String) -> String {
+        if id.hasPrefix("tool.") { return String(id.dropFirst(5)) }
+        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) {
+            return FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: "")
+        }
+        return id
     }
 
     /// Folds helper processes into the app that started them (walking up the parent chain).
@@ -319,51 +401,56 @@ final class ActivityStore {
     private func checkAlerts() {
         guard alertsOn, GrowthStore.canNotify else { return }
         let now = Date()
-        let live = Set(groups.map(\.id))
-        hotSince = hotSince.filter { live.contains($0.key) }
-        memSince = memSince.filter { live.contains($0.key) }
-
         for g in groups where !ignored.contains(g.id) {
             // CPU: above the threshold for N minutes in a row.
-            if g.cpu >= cpuThreshold {
-                let since = hotSince[g.id] ?? now
-                hotSince[g.id] = since
-                if now.timeIntervalSince(since) >= Double(cpuMinutes) * 60 {
-                    notify(g, key: g.id + "#cpu",
-                           title: L("\(g.name) is using a lot of CPU", "\(g.name) đang dùng nhiều CPU"),
-                           body: L("\(Int(g.cpu.rounded()))% CPU for over \(cpuMinutes) min. Your Mac may run hot and drain the battery. Quit it or check it in Yeet.",
-                                   "\(Int(g.cpu.rounded()))% CPU liên tục hơn \(cpuMinutes) phút. Máy có thể nóng và hao pin. Hãy thoát app hoặc xem trong Yeet."))
-                }
-            } else {
-                hotSince[g.id] = nil
+            if isCPUHot(g), let since = hotSince[g.id], now.timeIntervalSince(since) >= Double(cpuMinutes) * 60 {
+                notify(g, kind: "cpu",
+                       title: L("\(g.name) is using a lot of CPU", "\(g.name) đang dùng nhiều CPU"),
+                       body: L("\(Int(g.cpu.rounded()))% for over \(cpuMinutes) minutes. Your Mac may run hot and drain the battery.",
+                               "\(Int(g.cpu.rounded()))% liên tục hơn \(cpuMinutes) phút. Máy có thể nóng và hao pin."))
             }
             // Memory: above the limit for a minute (ignores short spikes).
-            if Double(g.memory) >= memoryGB * 1_000_000_000 {
-                let since = memSince[g.id] ?? now
-                memSince[g.id] = since
-                if now.timeIntervalSince(since) >= 60 {
-                    notify(g, key: g.id + "#mem",
-                           title: L("\(g.name) is using a lot of memory", "\(g.name) đang dùng nhiều bộ nhớ"),
-                           body: L("\(Fmt.size(Int64(g.memory))) of memory. Other apps may slow down. Quit it or check it in Yeet.",
-                                   "Dùng \(Fmt.size(Int64(g.memory))) bộ nhớ. Các app khác có thể chậm đi. Hãy thoát app hoặc xem trong Yeet."))
-                }
-            } else {
-                memSince[g.id] = nil
+            if isMemoryHot(g), let since = memSince[g.id], now.timeIntervalSince(since) >= 60 {
+                notify(g, kind: "mem",
+                       title: L("\(g.name) is using a lot of memory", "\(g.name) đang dùng nhiều bộ nhớ"),
+                       body: L("\(Fmt.size(Int64(g.memory))) of memory. Other apps may slow down.",
+                               "Dùng \(Fmt.size(Int64(g.memory))) bộ nhớ. Các app khác có thể chậm đi."))
             }
         }
     }
 
-    /// At most one alert per app and kind every 30 minutes.
-    private func notify(_ g: ActivityGroup, key: String, title: String, body: String) {
+    @ObservationIgnored private var categories: [String: UNNotificationCategory] = [:]
+
+    /// At most one alert per app and kind every 30 minutes. Apps get a "Quit <name>" button.
+    private func notify(_ g: ActivityGroup, kind: String, title: String, body: String) {
+        let key = g.id + "#" + kind
         let now = Date()
         if let last = lastAlert[key], now.timeIntervalSince(last) < 30 * 60 { return }
         lastAlert[key] = now
+
+        let categoryID = "yeet.activity." + g.id
+        if categories[categoryID] == nil {
+            var actions: [UNNotificationAction] = []
+            if g.isApp {
+                actions.append(UNNotificationAction(identifier: NotificationRouter.quitAction,
+                                                    title: L("Quit \(g.name)", "Thoát \(g.name)"), options: []))
+            }
+            actions.append(UNNotificationAction(identifier: NotificationRouter.openAction,
+                                                title: L("Open Yeet", "Mở Yeet"), options: [.foreground]))
+            categories[categoryID] = UNNotificationCategory(identifier: categoryID, actions: actions,
+                                                            intentIdentifiers: [], options: [])
+            UNUserNotificationCenter.current().setNotificationCategories(Set(categories.values))
+        }
+
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
         content.sound = .default
-        content.userInfo = ["module": Module.activity.rawValue]
+        content.categoryIdentifier = categoryID
         content.threadIdentifier = "yeet.activity"
+        var info: [String: Any] = ["module": Module.activity.rawValue, "group": g.id]
+        if let pid = g.appPID { info["pid"] = Int(pid) }
+        content.userInfo = info
         let req = UNNotificationRequest(identifier: "yeet.activity.\(key).\(Int(now.timeIntervalSince1970))",
                                         content: content, trigger: nil)
         UNUserNotificationCenter.current().add(req)
@@ -391,6 +478,13 @@ final class ActivityStore {
 final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
     static let shared = NotificationRouter()
     static let openModule = Notification.Name("yeet.openModule")
+    static let quitAction = "yeet.quit"
+    static let openAction = "yeet.open"
+
+    /// Set by the main window: reopens it even after it was closed (menu bar mode).
+    @MainActor static var showMainWindow: (() -> Void)?
+    /// Screen to show when the main window appears next.
+    @MainActor static var pendingModule: String?
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
                                 withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
@@ -399,12 +493,21 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                 withCompletionHandler completionHandler: @escaping () -> Void) {
-        let module = response.notification.request.content.userInfo["module"] as? String
-        DispatchQueue.main.async {
-            NSApp.setActivationPolicy(.regular)
-            NSApp.activate(ignoringOtherApps: true)
-            for w in NSApp.windows where w.identifier?.rawValue.hasPrefix("main") == true || w.title == "Yeet" {
-                w.makeKeyAndOrderFront(nil)
+        let info = response.notification.request.content.userInfo
+        let module = info["module"] as? String
+        let pid = (info["pid"] as? Int).map { pid_t($0) }
+        let action = response.actionIdentifier
+        Task { @MainActor in
+            if action == Self.quitAction {
+                if let pid { _ = NSRunningApplication(processIdentifier: pid)?.terminate() }
+                return
+            }
+            Self.pendingModule = module
+            if let open = Self.showMainWindow {
+                open()
+            } else {
+                NSApp.setActivationPolicy(.regular)
+                NSApp.activate(ignoringOtherApps: true)
             }
             if let module {
                 NotificationCenter.default.post(name: Self.openModule, object: module)

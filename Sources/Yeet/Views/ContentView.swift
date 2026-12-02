@@ -6,6 +6,7 @@ struct ContentView: View {
     @AppStorage("didOnboard") private var didOnboard = false
     @State private var showOnboarding = false
     @Environment(\.dismissWindow) private var dismissWindow
+    @Environment(\.openWindow) private var openWindow
     @AppStorage(AppLanguage.key) private var language = AppLanguage.en.rawValue
 
     var body: some View {
@@ -54,9 +55,15 @@ struct ContentView: View {
             .id(language)
         }
         .onReceive(NotificationCenter.default.publisher(for: NotificationRouter.openModule)) { note in
+            NotificationRouter.pendingModule = nil
             if let raw = note.object as? String, let m = Module(rawValue: raw) { model.select(m) }
         }
         .onAppear {
+            NotificationRouter.showMainWindow = { AppActivation.showMainWindow(openWindow) }
+            if let pending = NotificationRouter.pendingModule, let m = Module(rawValue: pending) {
+                NotificationRouter.pendingModule = nil
+                model.select(m)
+            }
             model.refreshDisk()
             // Consume the flag on the first appearance only, so a later "Open Yeet" never
             // dismisses the window again.
