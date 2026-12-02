@@ -13,7 +13,9 @@ jobs:
         run: |
           cd research/sandbox-probe
           swiftc -O probe.swift -o probe-plain
-          cp probe-plain probe-sandboxed
+          # A sandboxed command-line tool needs an embedded Info.plist (bundle id for its container).
+          swiftc -O probe.swift -o probe-sandboxed \
+            -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __info_plist -Xlinker Info.plist
           codesign -s - -i vn.stevetran.yeet.probe --entitlements sandbox.entitlements -f probe-sandboxed
           codesign -d --entitlements - probe-sandboxed 2>/dev/null | grep -c app-sandbox
       - name: Busy same-user process to look for
@@ -24,4 +26,4 @@ jobs:
         run: research/sandbox-probe/probe-sandboxed
       - name: Sandbox denials
         if: always()
-        run: log show --last 3m --style compact --predicate 'eventMessage CONTAINS "probe-sandboxed" OR (sender == "Sandbox" AND eventMessage CONTAINS "probe")' | tail -40 || true
+        run: log show --last 3m --style compact --predicate 'eventMessage CONTAINS "probe" AND (eventMessage CONTAINS "deny" OR eventMessage CONTAINS "Sandbox")' | tail -40 || true
